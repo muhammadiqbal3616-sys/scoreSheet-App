@@ -6,6 +6,7 @@ import {
   Copy,
   FileText,
   FolderOpen,
+  LogOut,
   PlayCircle,
   Plus,
   Printer,
@@ -43,10 +44,38 @@ import { isSupabaseConfigured } from './lib/supabase';
 import { MatchSetupView } from './components/MatchSetupView';
 import { LiveConsoleView } from './components/LiveConsoleView';
 import { FibaScoresheet } from './components/FibaScoresheet';
+import { LoginPage } from './components/LoginPage';
+import { clearSession, getSavedSession, type AuthUser } from './lib/auth';
 
 type ActiveTab = 'setup' | 'live' | 'sheet';
 
 export function App() {
+  const [authUser, setAuthUser] = useState<AuthUser | null>(() =>
+    getSavedSession()
+  );
+
+  if (!authUser) {
+    return <LoginPage onLoginSuccess={setAuthUser} />;
+  }
+
+  return (
+    <ScoresheetWorkspace
+      user={authUser}
+      onLogout={() => {
+        clearSession();
+        setAuthUser(null);
+      }}
+    />
+  );
+}
+
+function ScoresheetWorkspace({
+  user,
+  onLogout,
+}: {
+  user: AuthUser;
+  onLogout: () => void;
+}) {
   const [match, setMatch] = useState<MatchState>(() => createEmptyMatch());
   const [past, setPast] = useState<MatchState[]>([]);
   const [future, setFuture] = useState<MatchState[]>([]);
@@ -388,6 +417,19 @@ export function App() {
             >
               <Printer className="h-3.5 w-3.5" />
               Print / PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm(`Keluar dari akun ${user.username}?`)) {
+                  onLogout();
+                }
+              }}
+              title={`Logout (${user.username})`}
+              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Keluar
             </button>
           </div>
         </div>
