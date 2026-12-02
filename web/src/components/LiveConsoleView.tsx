@@ -13,6 +13,7 @@ import {
   Trash2,
   Pencil,
   ListOrdered,
+  Sparkles,
 } from 'lucide-react';
 import {
   addCoachFoul,
@@ -351,6 +352,103 @@ export const LiveConsoleView: React.FC<LiveConsoleViewProps> = ({
     ) {
       onDispatch(finishMatch(match));
     }
+  };
+
+  /** Tombol sementara untuk mengisi data dummy realistis sesuai kuarter aktif */
+  const handleFillDummyQuarter = () => {
+    if (isFinished) return;
+    let next = match;
+    const p = next.currentPeriod;
+    const rs = getEffectiveRuleSet(next);
+    const techCode: PlayerFoulCode = rs === 'fiba2026' ? 'T1_C1' : 'T1';
+    const unsportCode: PlayerFoulCode = rs === 'fiba2026' ? 'FL2' : 'U2';
+    const disruptCode: PlayerFoulCode = rs === 'fiba2026' ? 'DI2' : 'U2';
+
+    const pId = (side: TeamSide, slot: number) =>
+      (side === 'A' ? next.teamA.players : next.teamB.players)[slot]?.id;
+
+    const score = (side: TeamSide, slot: number, shot: ShotType) => {
+      const id = pId(side, slot);
+      if (id) next = addScore(next, side, id, shot);
+    };
+    const pf = (side: TeamSide, slot: number, code: PlayerFoulCode) => {
+      const id = pId(side, slot);
+      if (id) next = addPlayerFoul(next, side, id, code);
+    };
+    const subIn = (side: TeamSide, slot: number) => {
+      const id = pId(side, slot);
+      if (id) next = markPlayerIn(next, side, id);
+    };
+
+    if (p === 1) {
+      score('A', 0, 'FG2');
+      score('B', 0, 'FG2');
+      score('A', 0, 'FG3');
+      pf('B', 0, 'P2');
+      score('A', 1, 'FT');
+      score('A', 1, 'FT');
+      score('B', 1, 'FG3');
+      pf('A', 2, 'P2');
+      score('B', 2, 'FT');
+      score('A', 2, 'FG2');
+      pf('A', 3, 'P');
+      score('B', 3, 'FG2');
+      pf('B', 1, techCode);
+      score('A', 4, 'FG2');
+      pf('B', 3, 'P1');
+      next = addTimeout(next, 'A', '4');
+    } else if (p === 2) {
+      subIn('A', 5);
+      subIn('B', 5);
+      score('A', 5, 'FG2');
+      pf('A', 0, 'P1');
+      score('B', 5, 'FG3');
+      score('A', 2, 'FG3');
+      pf('A', 2, 'P');
+      score('B', 1, 'FG2');
+      pf('B', 1, disruptCode);
+      subIn('A', 6);
+      score('A', 6, 'FT');
+      score('A', 6, 'FT');
+      score('B', 4, 'FG2');
+      pf('B', 4, 'P2');
+      next = addTimeout(next, 'A', '7');
+      next = addTimeout(next, 'B', '3');
+    } else if (p === 3) {
+      score('A', 0, 'FG2');
+      score('B', 0, 'FG3');
+      pf('B', 0, 'P');
+      score('A', 2, 'FG3');
+      pf('A', 2, 'P1');
+      subIn('B', 6);
+      score('B', 6, 'FG2');
+      score('B', 6, 'FT');
+      score('A', 3, 'FT');
+      pf('A', 3, unsportCode);
+      subIn('A', 7);
+      score('A', 7, 'FG2');
+      score('B', 2, 'FG2');
+      pf('B', 2, 'P2');
+      next = addCoachFoul(next, 'B', 'C1');
+      next = recordHeadCoachChallenge(next, 'A', '6');
+      next = addTimeout(next, 'B', '5');
+    } else {
+      score('A', 0, 'FG3');
+      score('B', 0, 'FG2');
+      score('A', 1, 'FG2');
+      score('A', 1, 'FT');
+      score('B', 1, 'FG3');
+      score('A', 5, 'FG2');
+      pf('A', 5, 'P2');
+      score('B', 5, 'FG2');
+      pf('B', 5, 'P1');
+      score('A', 0, 'FG2');
+      score('B', 0, 'FG2');
+      next = addTimeout(next, 'A', '2');
+      next = addTimeout(next, 'B', '1');
+    }
+
+    onDispatch(next);
   };
 
   const renderTeamPanel = (side: TeamSide) => {
@@ -693,6 +791,15 @@ export const LiveConsoleView: React.FC<LiveConsoleViewProps> = ({
             {/* Period / Finish actions */}
             {!isFinished ? (
               <>
+                <button
+                  type="button"
+                  onClick={handleFillDummyQuarter}
+                  title={`Isi data dummy pengujian untuk ${getPeriodLabel(match.currentPeriod)}`}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/25"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Dummy {getPeriodLabel(match.currentPeriod)}
+                </button>
                 <button
                   type="button"
                   onClick={handleEndPeriod}
