@@ -1,0 +1,10 @@
+{
+  "name": "IBASI Remote Scoresheet",
+  "short_name": "IBASI Remote",
+  "description": "Alat bantu input cepat skor & foul bola basket tersinkron real-time dengan IBASI Web Scoresheet.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a"
+}
